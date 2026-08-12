@@ -1,1 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harvest Group vs ShelfMade — Contract Review</title>
+<style>
+  :root {
+    color-scheme: light;
+    --plane:          #f9f9f7;
+    --surface-1:      #fcfcfb;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --muted:          #898781;
+    --grid:           #e1e0d9;
+    --baseline:       #c3c2b7;
+    --border:         rgba(11,11,11,0.10);
+    --sm:             #2a78d6;
+    --hg:             #eb6834;
+    --good:           #0ca30c;
+    --good-text:      #006300;
+    --warning:        #fab219;
+    --warn-text:      #8a5d00;
+    --critical:       #d03b3b;
+    --wash-hg:        rgba(235,104,52,0.10);
+    --wash-sm:        rgba(42,120,214,0.10);
+    --wash-crit:      rgba(208,59,59,0.09);
+    --wash-good:      rgba(12,163,12,0.10);
+    --wash-warn:      rgba(250,178,25,0.16);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --plane: #0d0d0d; --surface-1: #1a1a19;
+      --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781;
+      --grid: #2c2c2a; --baseline: #383835; --border: rgba(255,255,255,0.10);
+      --sm: #3987e5; --hg: #d95926;
+      --good: #0ca30c; --good-text: #0ca30c;
+      --warning: #fab219; --warn-text: #fab219; --critical: #d03b3b;
+      --wash-hg: rgba(217,89,38,0.16); --wash-sm: rgba(57,135,229,0.16);
+      --wash-crit: rgba(208,59,59,0.17); --wash-good: rgba(12,163,12,0.16);
+      --wash-warn: rgba(250,178,25,0.16);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --plane: #0d0d0d; --surface-1: #1a1a19;
+    --text-primary: #ffffff; --text-secondary: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --baseline: #383835; --border: rgba(255,255,255,0.10);
+    --sm: #3987e5; --hg: #d95926;
+    --good: #0ca30c; --good-text: #0ca30c;
+    --warning: #fab219; --warn-text: #fab219; --critical: #d03b3b;
+    --wash-hg: rgba(217,89,38,0.16); --wash-sm: rgba(57,135,229,0.16);
+    --wash-crit: rgba(208,59,59,0.17); --wash-good: rgba(12,163,12,0.16);
+    --wash-warn: rgba(250,178,25,0.16);
+  }
 
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    background: var(--plane); color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased; overflow: hidden;
+  }
+
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #scaler { width: 1280px; height: 720px; transform-origin: center center; position: relative; }
+
+  .slide {
+    position: absolute; inset: 0;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px;
+    padding: 46px 62px 58px; display: none; flex-direction: column;
+  }
+  .slide.on { display: flex; }
+
+  .verdict {
+    display: inline-flex; align-items: center; gap: 9px; align-self: flex-start;
+    font-size: 12.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+    padding: 7px 14px 7px 11px; border-radius: 6px; margin-bottom: 15px;
+  }
+  .verdict.bad  { background: var(--wash-crit); color: var(--critical); }
+  .verdict.good { background: var(--wash-good); color: var(--good-text); }
+  .verdict.fix  { background: var(--wash-warn); color: var(--warn-text); }
+  .verdict.neutral { background: var(--plane); color: var(--muted); border: 1px solid var(--border); }
+
+  h1 { font-size: 54px; line-height: 1.06; font-weight: 700; margin: 0 0 18px; letter-spacing: -.023em; }
+  h2 { font-size: 36px; line-height: 1.14; font-weight: 690; margin: 0 0 22px; letter-spacing: -.017em; }
+  h3 { font-size: 17px; font-weight: 680; margin: 0 0 10px; letter-spacing: -.005em; }
+  p  { font-size: 18px; line-height: 1.48; color: var(--text-secondary); margin: 0 0 13px; }
+  .lead { font-size: 21px; color: var(--text-secondary); line-height: 1.44; }
+  .sub  { font-size: 14px; color: var(--muted); line-height: 1.45; }
+  .fin  { font-size: 13px; color: var(--muted); margin-top: auto; padding-top: 16px; line-height: 1.45; }
+  strong { color: var(--text-primary); font-weight: 665; }
+
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { font-size: 17px; line-height: 1.42; color: var(--text-secondary); margin-bottom: 13px; padding-left: 21px; position: relative; }
+  li::before { content: ""; position: absolute; left: 3px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--baseline); }
+  li.tight { margin-bottom: 9px; font-size: 15.5px; }
+  li.tight::before { top: 8px; width: 5px; height: 5px; }
+  li.xtight { margin-bottom: 7px; font-size: 14.5px; line-height: 1.38; }
+  li.xtight::before { top: 7px; width: 5px; height: 5px; }
+
+  li.win, li.lose { padding-left: 30px; }
+  li.win::before, li.lose::before { display: none; }
+  li .mk { position: absolute; left: 0; top: 2px; }
+
+  .title-slide { justify-content: center; padding-left: 76px; }
+  .title-slide .fin { margin-top: 50px; padding-top: 0; }
+  .rule { width: 62px; height: 4px; background: var(--hg); border-radius: 2px; margin-bottom: 28px; }
+
+  .board { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; flex: 1; }
+  .side { border-radius: 10px; padding: 24px 26px 22px; display: flex; flex-direction: column; }
+  .side.sm { background: var(--wash-sm); }
+  .side.hg { background: var(--wash-hg); }
+  .side .who { font-size: 15px; font-weight: 700; letter-spacing: .03em; display: flex; align-items: center; gap: 9px; }
+  .side .count { font-size: 62px; font-weight: 700; letter-spacing: -.035em; line-height: 1; margin: 12px 0 2px; }
+  .side .cap { font-size: 15.5px; font-weight: 660; color: var(--text-primary); margin-bottom: 16px; }
+  .side ul { margin-top: 2px; }
+
+  .tiles { display: grid; gap: 16px; }
+  .tiles.t3 { grid-template-columns: repeat(3, 1fr); }
+  .tiles.t2 { grid-template-columns: repeat(2, 1fr); }
+  .tile { background: var(--plane); border: 1px solid var(--border); border-radius: 9px; padding: 19px 21px 20px; }
+  .tile .label { font-size: 12.5px; color: var(--muted); font-weight: 660; margin-bottom: 8px; line-height: 1.35; letter-spacing: .02em; text-transform: uppercase; }
+  .tile .value { font-size: 38px; font-weight: 700; letter-spacing: -.03em; line-height: 1; margin-bottom: 8px; }
+  .tile .note  { font-size: 13.5px; color: var(--text-secondary); line-height: 1.4; }
+  .tile.crit { background: var(--wash-crit); border-color: transparent; }
+  .tile.crit .value { color: var(--critical); }
+  .tile.ok { background: var(--wash-good); border-color: transparent; }
+  .tile.ok .value { color: var(--good-text); }
+  .tile.warn { background: var(--wash-warn); border-color: transparent; }
+  .tile.warn .value { color: var(--warn-text); }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; flex: 1; }
+  .cols.wl { grid-template-columns: 1.2fr 1fr; }
+  .panel { background: var(--plane); border: 1px solid var(--border); border-radius: 9px; padding: 21px 23px; }
+  .panel.sm { border-left: 3px solid var(--sm); }
+  .panel.hg { border-left: 3px solid var(--hg); }
+  .panel.bad { background: var(--wash-crit); border: none; border-left: 3px solid var(--critical); }
+  .panel.ok  { background: var(--wash-good); border: none; border-left: 3px solid var(--good); }
+  .panel h3 { display: flex; align-items: center; gap: 8px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+  th, td { text-align: left; padding: 10px 13px; vertical-align: top; line-height: 1.38; }
+  thead th { font-size: 12px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 660; padding-bottom: 7px; }
+  tbody tr { border-top: 1px solid var(--grid); }
+  tbody td:first-child { color: var(--text-secondary); font-weight: 620; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+  .sw-sm { background: var(--sm); } .sw-hg { background: var(--hg); }
+  .num-cell { font-variant-numeric: tabular-nums; }
+
+  table.asks-tbl { font-size: 13.5px; }
+  table.asks-tbl th, table.asks-tbl td { padding: 6px 11px; }
+  table.asks-tbl tbody td:first-child { width: 40%; color: var(--text-primary); font-weight: 640; }
+  table.asks-tbl td.st { width: 13%; font-weight: 700; white-space: nowrap; }
+  td.st.y { color: var(--good-text); }
+  td.st.n { color: var(--critical); }
+  td.st.m { color: var(--warn-text); }
+
+  .callout { border-radius: 9px; padding: 19px 23px; display: flex; gap: 13px; align-items: flex-start; margin-bottom: 20px; background: var(--wash-crit); }
+  .callout.ok { background: var(--wash-good); }
+  .callout .ic { flex: 0 0 auto; margin-top: 1px; }
+  .callout p { margin: 0; color: var(--text-primary); font-size: 19.5px; font-weight: 620; line-height: 1.38; }
+  .callout.sml p { font-size: 16.5px; }
+
+  .asks { display: grid; grid-template-columns: 1fr 1fr; gap: 11px 24px; }
+  .ask { display: flex; gap: 11px; }
+  .ask .n { flex: 0 0 23px; height: 23px; border-radius: 50%; background: var(--wash-crit); color: var(--critical); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
+  .ask.y .n { background: var(--wash-warn); color: var(--warn-text); }
+  .ask.b .n { background: var(--wash-hg); color: var(--hg); }
+
+  blockquote {
+    margin: 0; padding: 13px 0 13px 18px; border-left: 3px solid var(--critical);
+    background: var(--wash-crit); border-radius: 0 6px 6px 0; padding-right: 18px;
+  }
+  blockquote.ok { border-left-color: var(--good); background: var(--wash-good); }
+  blockquote.neutral { border-left-color: var(--sm); background: var(--wash-sm); }
+  blockquote p { font-size: 15px; line-height: 1.45; color: var(--text-primary); font-style: italic; margin: 0; }
+  blockquote cite { display: block; font-style: normal; font-size: 12px; color: var(--muted); font-weight: 620; letter-spacing: .03em; margin-top: 7px; }
+  .ask .t { font-size: 15px; line-height: 1.4; color: var(--text-secondary); }
+  .ask .t b { color: var(--text-primary); font-weight: 665; display: block; margin-bottom: 2px; font-size: 15.5px; }
+  .asks.dense .t { font-size: 14px; line-height: 1.36; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { font-size: 14px; padding: 7px 12px; border-radius: 6px; background: var(--surface-1); border: 1px solid var(--border); color: var(--text-secondary); }
+  .chip.sml { font-size: 12.5px; padding: 5px 10px; }
+  .chip.hit { background: var(--wash-crit); border-color: transparent; color: var(--text-primary); font-weight: 620; }
+  .chip.tgt { background: var(--wash-warn); border-color: transparent; color: var(--text-primary); font-weight: 620; }
+
+  .chart-wrap { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  svg { display: block; overflow: visible; }
+  .ax-text { font-size: 12.5px; fill: var(--muted); font-family: system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .ax-cap { font-size: 12px; color: var(--muted); font-weight: 650; letter-spacing: .06em; text-transform: uppercase; margin-top: 8px; }
+  .dl { font-size: 13px; fill: var(--text-primary); font-weight: 670; font-family: system-ui, sans-serif; }
+  .dl-sec { font-size: 12.5px; fill: var(--text-secondary); font-family: system-ui, sans-serif; }
+  details.tbl { margin-top: 8px; }
+  details.tbl summary { font-size: 13px; color: var(--muted); cursor: pointer; font-weight: 620; }
+  details.tbl table { margin-top: 9px; font-size: 13px; }
+  details.tbl td, details.tbl th { padding: 4px 12px 4px 0; }
+
+  #tip { position: fixed; pointer-events: none; opacity: 0; transition: opacity .09s;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 7px;
+    padding: 9px 12px; font-size: 13px; line-height: 1.45; box-shadow: 0 6px 22px rgba(0,0,0,.14); z-index: 50; white-space: nowrap; }
+  #tip .tt-l { color: var(--muted); font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; font-weight: 650; }
+  #tip .tt-v { color: var(--text-primary); font-weight: 670; font-variant-numeric: tabular-nums; }
+
+  #chrome { position: fixed; bottom: 14px; left: 0; right: 0; z-index: 40; display: flex;
+    align-items: center; justify-content: center; gap: 14px; font-size: 12.5px; color: var(--muted); }
+  #chrome button { font: inherit; font-weight: 650; color: var(--text-secondary); background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 6px; padding: 5px 11px; cursor: pointer; }
+  #chrome button:hover { color: var(--text-primary); }
+  #counter { font-variant-numeric: tabular-nums; min-width: 52px; text-align: center; }
+  #progress { position: fixed; top: 0; left: 0; height: 2.5px; background: var(--hg); z-index: 41; transition: width .18s; }
+  .slide-no { position: absolute; bottom: 20px; right: 28px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .brandmark { position: absolute; bottom: 20px; left: 62px; font-size: 12px; color: var(--muted); font-weight: 620; letter-spacing: .04em; }
+  .sect { position: absolute; top: 20px; right: 28px; font-size: 11.5px; color: var(--muted); font-weight: 660; letter-spacing: .08em; text-transform: uppercase; }
+
+  @page { size: 1280px 720px; margin: 0; }
+  @media print {
+    body { overflow: visible; background: #fff; }
+    #chrome, #progress, #tip { display: none !important; }
+    #stage { position: static; display: block; }
+    #scaler { transform: none !important; width: 1280px; height: auto; }
+    .slide { display: flex !important; position: relative; inset: auto; width: 1280px; height: 720px;
+      border: none; border-radius: 0; page-break-after: always; break-after: page; }
+  }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div id="tip"></div>
+
+<div id="stage"><div id="scaler">
+
+<!-- 1 ── TITLE -->
+<section class="slide title-slide on">
+  <div class="rule"></div>
+  <div style="font-size:12.5px;font-weight:650;letter-spacing:.085em;text-transform:uppercase;color:var(--muted);margin-bottom:14px">Internal review · True Sea Moss · August 2026</div>
+  <h1>Harvest Group vs ShelfMade</h1>
+  <p class="lead" style="max-width:760px">Which broker deal actually protects us, what our counsel asked for and did not get, and why the switch has a deadline in October.</p>
+  <div class="fin">Sources: Harvest Master Client Agreement v7 (unsigned) + counter-proposal of 11 Jun 2026 · ShelfMade Sales &amp; Marketing Agreement, effective 23 Feb 2026 (signed) · ShelfMade Responsibilities &amp; Support · Harvest / Target call record, 11 Aug 2026 · ShelfMade call record, Feb–Mar 2026.</div>
+  <div class="brandmark">TRUE SEA MOSS</div>
+</section>
+
+<!-- 2 ── THE VERDICT / SCOREBOARD -->
+<section class="slide">
+  <div class="verdict neutral">The whole argument in one slide</div>
+  <h2 style="margin-bottom:20px">ShelfMade's contract protects us better. Harvest's team can actually deliver Target.</h2>
+  <div class="board">
+    <div class="side sm">
+      <div class="who" style="color:var(--sm)"><span class="swatch sw-sm"></span>SHELFMADE — signed</div>
+      <div class="count" style="color:var(--sm)">8</div>
+      <div class="cap">terms worth carrying into the Harvest deal</div>
+      <ul>
+        <li class="win tight"><span class="mk">✓</span>Commission earned only once we are actually paid</li>
+        <li class="win tight"><span class="mk">✓</span>Cannot represent a competing sea moss brand</li>
+        <li class="win tight"><span class="mk">✓</span>Non-performance written in as material breach</li>
+        <li class="win tight"><span class="mk">✓</span>Written activity and account reports on request</li>
+        <li class="win tight"><span class="mk">✓</span>Cumulative tiers — the rate ratchets down and stays down</li>
+        <li class="win tight"><span class="mk">✓</span>Indemnifies us for its own negligence and breach</li>
+        <li class="win tight"><span class="mk">✓</span>Mutual liability cap, mutual damages waiver</li>
+        <li class="win tight"><span class="mk">✓</span>Covers Costco — Harvest declined it for capacity</li>
+      </ul>
+    </div>
+    <div class="side hg">
+      <div class="who" style="color:var(--hg)"><span class="swatch sw-hg"></span>HARVEST GROUP — v7 on the table</div>
+      <div class="count" style="color:var(--hg)">6</div>
+      <div class="cap">things it wins on</div>
+      <ul>
+        <li class="win tight"><span class="mk">✓</span>No retainer — $0 if nothing ships</li>
+        <li class="win tight"><span class="mk">✓</span>Fees disclosed unprompted, before signing</li>
+        <li class="win tight"><span class="mk">✓</span>Named team with 15+ years inside Target Health</li>
+        <li class="win tight"><span class="mk">✓</span>Mutual audit right and record retention</li>
+        <li class="win tight"><span class="mk">✓</span>Mutual insurance and certificate requirements</li>
+        <li class="win tight"><span class="mk">✓</span>17-category deduction exhibit — unfavourable, but unambiguous</li>
+      </ul>
+      <p style="font-size:14.5px;margin-top:14px;margin-bottom:0">All six are about <strong>capability and clarity</strong>. None are about better commercial terms.</p>
+    </div>
+  </div>
+  <p style="font-size:19px;margin-top:20px;margin-bottom:0">We are leaving ShelfMade on <strong>access and execution</strong>, not on paperwork. So the eight on the left are the benchmark for the Harvest redline — and unlike Green Spoon, this contract is <strong>still live and names Walmart and Costco</strong>, which is exactly what makes the switch expensive.</p>
+  <div class="slide-no"></div>
+</section>
+
+<!-- 3 ── WHO IS WHO -->
+<section class="slide">
+  <div class="verdict neutral">What we are leaving, and what we are moving to</div>
+  <h2>One is well-drafted but shut us out of the room. One is in the room but barely commits to anything.</h2>
+  <div class="cols">
+    <div class="panel sm" style="display:flex;flex-direction:column">
+      <h3><span class="swatch sw-sm"></span>SHELFMADE — signed 23 Feb 2026, on the way out</h3>
+      <p style="font-size:16px;margin-top:6px">Newport Beach agency, introduced by POD Foods. Ashley Rogers (ex-Spudsy founder, ex-Sprinkles CPG), Shayla Scales on Target, Austin Vaughn on Costco. Brought us the Target opportunity when we had lost all retail.</p>
+      <div class="tiles t2" style="margin:6px 0 14px">
+        <div class="tile warn" style="padding:15px 16px 16px">
+          <div class="label">If we sell nothing</div>
+          <div class="value" style="font-size:31px">$7,000<span style="font-size:16px;font-weight:600">/mo</span></div>
+        </div>
+        <div class="tile crit" style="padding:15px 16px 16px">
+          <div class="label">Cost to exit</div>
+          <div class="value" style="font-size:31px">8 mo</div>
+        </div>
+      </div>
+      <div style="margin-top:auto;padding-top:14px;border-top:1px solid var(--border)">
+        <div style="font-size:13px;font-weight:660;color:var(--critical);letter-spacing:.05em;text-transform:uppercase;margin-bottom:7px">✗ Why we are leaving</div>
+        <p style="font-size:15.5px;margin:0 0 8px;color:var(--text-primary)"><strong>No seat at the table</strong> — the move from beauty to supplements was relayed to us, not discussed with us.</p>
+        <p style="font-size:15.5px;margin:0;color:var(--text-primary)"><strong>Nothing in writing</strong> — Slack only, no forwarded Target chains, and no fee disclosure Kristin can recall.</p>
+      </div>
+    </div>
+    <div class="panel hg" style="display:flex;flex-direction:column">
+      <h3><span class="swatch sw-hg"></span>HARVEST GROUP — v7 unsigned</h3>
+      <p style="font-size:16px;margin-top:6px">Rogers, Arkansas — Walmart-native. Gretchen Hambrecht was a Target buyer and has 15+ years with the Health merchant team; Logan on health and beauty; Liz came off Target's own health team last October.</p>
+      <div class="tiles t2" style="margin:6px 0 14px">
+        <div class="tile ok" style="padding:15px 16px 16px">
+          <div class="label">If we sell nothing</div>
+          <div class="value" style="font-size:31px">$0</div>
+        </div>
+        <div class="tile ok" style="padding:15px 16px 16px">
+          <div class="label">Cost to exit</div>
+          <div class="value" style="font-size:31px">2 mo</div>
+        </div>
+      </div>
+      <div style="margin-top:auto;padding-top:14px;border-top:1px solid var(--border)">
+        <div style="font-size:13px;font-weight:660;color:var(--good-text);letter-spacing:.05em;text-transform:uppercase;margin-bottom:7px">✓ Why we want them</div>
+        <p style="font-size:15.5px;margin:0 0 8px;color:var(--text-primary)"><strong>Access at Director and VP level</strong> — Caitlin, Ryan Beach, Natalie, plus Walmart HQ on the same contract.</p>
+        <p style="font-size:15.5px;margin:0;color:var(--text-primary)"><strong>They led with the fees</strong> — $110K setup and a 20–25% deduction load, disclosed before any paper was signed.</p>
+      </div>
+    </div>
+  </div>
+  <div class="fin">Neither firm is the villain here. The problem is that we signed a <strong>three-retailer exclusivity in February</strong> and are now buying two of those same retailers again.</div>
+  <div class="slide-no"></div>
+</section>
+
+<!-- 4 ── THE COLLISION -->
+<section class="slide">
+  <div class="verdict bad">Deal breaker · resolve before anything is signed</div>
+  <h2 style="margin-bottom:16px">We already granted exclusivity on Target, Walmart and Costco — in writing</h2>
+  <div class="tiles t3" style="margin-bottom:20px">
+    <div class="tile crit">
+      <div class="label">Retailers double-committed</div>
+      <div class="value" style="font-size:30px">3</div>
+      <div class="note">ShelfMade §1 names Target, Walmart <em>and</em> Costco, and requires us to use them exclusively at all three. Harvest's Exhibit A appoints them exclusive agent at Walmart.</div>
+    </div>
+    <div class="tile crit">
+      <div class="label">Commission on the same Walmart order</div>
+      <div class="value" style="font-size:30px">4% + 4%</div>
+      <div class="note">ShelfMade is credited on all orders we accept from those three retailers during the Term — regardless of who did the work. Harvest is credited on everything shipped.</div>
+    </div>
+    <div class="tile crit">
+      <div class="label">Harvest effective date</div>
+      <div class="value" style="font-size:30px">19 May 26</div>
+      <div class="note">Three months <em>inside</em> ShelfMade's exclusivity. Signing today back-dates the conflict rather than starting it clean.</div>
+    </div>
+  </div>
+
+  <div class="cols" style="gap:22px;flex:0 0 auto;margin-bottom:4px">
+    <blockquote>
+      <p>"Company shall utilize Agency's services <strong>exclusively for the Retailers listed herein (Target, Walmart, and Costco)</strong>... The Agency shall be credited commission fees on Net Sales actually received on <strong>all orders accepted by the Company</strong> from Target, Walmart, and Costco during the Term."</p>
+      <cite>ShelfMade Sales &amp; Marketing Agreement §1 — effective 23 Feb 2026, executed</cite>
+    </blockquote>
+    <blockquote class="neutral">
+      <p>"First of all, you just need to understand your contract with that other group and kind of what the out clause is. Is there a certain number of days? <strong>What's the tail they expect to be paid for?</strong>"</p>
+      <cite>Gretchen Hambrecht, Harvest Group — Target strategy call, 11 Aug 2026 [31:27]</cite>
+    </blockquote>
+  </div>
+  <div class="fin" style="padding-top:16px">Harvest raised this before we did. Two actions fall out of it: <strong>reset the Harvest effective date to actual signature</strong>, and get a written view on the ShelfMade tail from Aleksey before notice is served.</div>
+  <div class="slide-no"></div>
+</section>
+
+<!-- 5 ── TIMING SCENARIOS -->
+<section class="slide">
+  <div class="verdict fix">Timing · the variable with an expiry date</div>
+  <h2 style="margin-bottom:6px">Three ways this transition can go</h2>
+  <p style="margin-bottom:2px;font-size:16.5px">ShelfMade's six-month tail attaches to accounts where it <em>secured an active listing or placement prior to the termination date</em>. Nothing at Target has been awarded yet — soft awards are expected in October. That sentence is the whole argument, and it expires in about eight weeks.</p>
+  <div class="chart-wrap" style="flex:0 0 auto">
+    <svg id="timing-chart" viewBox="0 0 1120 400" role="img" aria-label="Three transition scenarios comparing when ShelfMade ends, when its six-month commission tail runs, and when Harvest begins."></svg>
+  </div>
+  <div class="fin" style="padding-top:10px">The Target launch is April 2027. A tail served after the October award runs straight through the ramp — the most expensive months of the account, paid twice. Notice served before the award is a far stronger position, though it does mean going into the award window on Harvest's relationships rather than ShelfMade's.</div>
+  <div class="slide-no"></div>
+</section>
+
+<!-- 6 ── MONEY -->
+<section class="slide">
+  <div class="verdict bad">The most expensive line nobody has flagged</div>
+  <h2 style="margin-bottom:6px">Same rate card. Two completely different meters.</h2>
+  <p style="margin-bottom:4px;font-size:16.5px">Both contracts read <strong>4% / 3% / 2%</strong>. ShelfMade counts <strong>cumulatively from the effective date</strong> and never resets. Harvest counts <strong>per calendar year, per retailer</strong> — so the 4% band restarts every January, on every account.</p>
+  <div class="chart-wrap" style="flex:0 0 auto">
+    <svg id="meter-chart" viewBox="0 0 1120 250" role="img" aria-label="Annual broker commission under each rate structure over four years on the same illustrative sales base."></svg>
+    <div class="ax-cap">Illustrative: Walmart $15M + Target $22M of net sales a year, same base applied to both structures</div>
+    <details class="tbl"><summary>Show the numbers</summary><table id="meter-table"></table></details>
+  </div>
+  <blockquote style="margin-top:10px">
+    <p>Harvest Exhibit B: commission <strong>"per calendar year"</strong> — the Net Sales range column is headed the same way. ShelfMade §3: <strong>"cumulative net Sales shall be measured from the Effective Date through the date of the applicable sale."</strong></p>
+    <cite>Of the four-year gap, roughly $1.6M comes from the annual reset alone and ~$0.3M from splitting the ladder per retailer.</cite>
+  </blockquote>
+  <div class="fin" style="padding-top:14px">Two things this chart does not show: ShelfMade's <strong>$7,000 a month floor</strong>, which is creditable against commission and only bites below about $2.1M of annual sales — and the fact that <strong>Harvest's Target row has not been written yet</strong>. If Target goes into Exhibit B as its own line, it gets its own 4% band on top of Walmart's, every year.</div>
+  <div class="slide-no"></div>
+</section>
+
+<!-- 7 ── LEGAL 1 -->
+<section class="slide">
+  <div class="sect">Legal review · 1 of 2</div>
+  <div class="verdict fix">What our counsel asked for, and what came back</div>
+  <h2 style="margin-bottom:14px">Ten asks went to Harvest in June. Four came back intact.</h2>
+  <div class="tiles t3" style="margin-bottom:14px">
+    <div class="tile ok" style="padding:14px 18px 15px"><div class="label">Landed as asked</div><div class="value" style="font-size:30px">4</div><div class="note">Rates, notice period, non-solicit, liability cap.</div></div>
+    <div class="tile warn" style="padding:14px 18px 15px"><div class="label">Traded down</div><div class="value" style="font-size:30px">2</div><div class="note">Payment timing and the commission tail.</div></div>
+    <div class="tile crit" style="padding:14px 18px 15px"><div class="label">Dropped entirely</div><div class="value" style="font-size:30px">4</div><div class="note">The four that would have made them accountable.</div></div>
+  </div>
+  <table class="asks-tbl">
+    <thead><tr><th>Ask — counter-proposal of 11 June 2026</th><th>Status</th><th>What v7 actually says</th></tr></thead>
+    <tbody>
+      <tr><td>1. Tiered 4 / 3 / 2% at Costco and Walmart</td><td class="st y">✓ Landed</td><td>Adopted for Walmart. Costco removed from Exhibit A entirely — Harvest cited capacity.</td></tr>
+      <tr><td>2. Net Sales to deduct slotting, trade, media, freight, setup fees</td><td class="st n">✗ Reversed</td><td>Came back as Exhibit C — seventeen named categories that <em>cannot</em> be deducted. See next slide.</td></tr>
+      <tr><td>3. Commission payable only once the retailer pays us</td><td class="st m">~ Traded</td><td>Rejected in principle; terms extended to 45 days after the month of shipment, "irrespective of whether the Retailer has paid."</td></tr>
+      <tr><td>4. Harvest not to represent competing sea moss brands</td><td class="st n">✗ Dropped</td><td>Not in v7. Exhibit D affirms Harvest may serve the same or similar clients. ShelfMade agreed to this clause in February.</td></tr>
+      <tr><td>5. Tail cut to 90 days, none on Harvest's breach</td><td class="st m">~ Half</td><td>Still six months. Narrowed to New Business and only when we terminate — but no carve-out for their non-performance.</td></tr>
+      <tr><td>6. Termination notice 90 → 60 days</td><td class="st y">✓ Landed</td><td>Either party, without cause, on 60 days written notice.</td></tr>
+      <tr><td>7. Non-performance defined as material breach</td><td class="st n">✗ Dropped</td><td>Only "good and commercially reasonable manner" plus a 30-day cure. ShelfMade signed our exact wording.</td></tr>
+      <tr><td>8. Monthly activity reports on buyer meetings and objectives</td><td class="st n">✗ Dropped</td><td>Exhibit B keeps "utilizing Harvest's available processes."</td></tr>
+      <tr><td>9. Non-solicit 24 → 12 months, made mutual</td><td class="st y">✓ Landed</td><td>Redline visible in the file — both changes accepted.</td></tr>
+      <tr><td>10. Indemnity capped at 2× annual fees</td><td class="st y">✓ Landed</td><td>12-month cap generally, 24-month for indemnity claims. Gross negligence and willful misconduct stay uncapped.</td></tr>
+    </tbody>
+  </table>
+  <div class="fin" style="padding-top:12px">The four that dropped are the four that make a broker accountable: no competitor restriction, no performance standard, no reporting obligation, no deduction relief. <strong>Three of those four are already in the ShelfMade contract we signed in February</strong> — which makes asking for them here a matter of parity, not aggression.</div>
+  <div class="slide-no"></div>
+</section>
+
+<!-- 8 ── LEGAL 2 -->
+<section class="slide">
+  <div class="sect">Legal review · 2 of 2</div>
+  <div class="verdict bad">The reversal, and what it accidentally reveals</div>
+  <h2 style="margin-bottom:16px">We asked what comes out. They answered with what stays in.</h2>
+  <div class="cols" style="gap:28px">
+    <div class="panel bad" style="display:flex;flex-direction:column">
+      <h3 style="color:var(--critical)">✗ Exhibit C — cannot be deducted from Net Sales</h3>
+      <div class="chips" style="margin-top:12px">
+        <span class="chip sml hit">Slotting fees</span><span class="chip sml hit">Retailer advertising / media</span>
+        <span class="chip sml hit">Demos &amp; sampling</span><span class="chip sml hit">Retailer set-up fees</span>
+        <span class="chip sml hit">Freight &amp; transportation</span><span class="chip sml hit">Category captain fees</span>
+        <span class="chip sml hit">Retailer data &amp; system access</span><span class="chip sml">Supply chain fees</span>
+        <span class="chip sml">Instant Savings</span><span class="chip sml">Scan &amp; Go</span>
+        <span class="chip sml">KPR penalties</span><span class="chip sml">Early pay discounts</span>
+        <span class="chip sml">Lost sales</span><span class="chip sml">Consultation programs</span>
+        <span class="chip sml">In-store marketing</span><span class="chip sml">Modular penalty fees</span>
+      </div>
+      <p style="font-size:14.5px;margin-top:14px">Seven of these were on our own list of things to deduct. What survives: retailer deductions on the remittance, returns, and damage credits.</p>
+      <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--border)">
+        <div style="font-size:12.5px;font-weight:660;color:var(--good-text);letter-spacing:.05em;text-transform:uppercase;margin-bottom:7px">✓ Two carve-backs they did give</div>
+        <p style="font-size:14.5px;margin:0 0 5px;color:var(--text-primary)">Promotional markdowns and Circle programs that replace a TPR <strong>are</strong> deductible.</p>
+        <p style="font-size:14.5px;margin:0;color:var(--text-primary)">The charge to <em>join</em> a display programme is deductible; the cost to build the display is not.</p>
+      </div>
+    </div>
+    <div class="panel" style="display:flex;flex-direction:column;border-left:3px solid var(--warning);background:var(--wash-warn);border-top:none;border-right:none;border-bottom:none">
+      <h3 style="color:var(--warn-text)">→ The tell: Exhibit C is already a Target document</h3>
+      <p style="font-size:15px;margin-top:10px">Exhibit A lists <strong>Walmart only</strong>. Exhibit C prices things that exist nowhere else:</p>
+      <div class="chips" style="margin-top:6px">
+        <span class="chip sml tgt">Target Circle</span><span class="chip sml tgt">Target endcap</span>
+        <span class="chip sml tgt">Target data costs</span><span class="chip sml tgt">Beauty consultant fees at Target</span>
+      </div>
+      <p style="font-size:15px;margin-top:14px">Harvest has effectively drafted our Target terms already. That reframes Kassie's open question from 7 August: <strong>adding Target to the master is the smaller change, not the bigger one</strong> — and a separate addendum would give us a second notice period and a second exit to manage.</p>
+      <div style="margin-top:auto;padding-top:12px;border-top:1px solid rgba(11,11,11,0.12)">
+        <div style="font-size:12.5px;font-weight:660;color:var(--warn-text);letter-spacing:.05em;text-transform:uppercase;margin-bottom:7px">Two live items to name in writing</div>
+        <p style="font-size:14.5px;margin:0 0 5px;color:var(--text-primary)">The <strong>$110,000</strong> of Target vendor and item setup fees — expressly non-deductible today.</p>
+        <p style="font-size:14.5px;margin:0;color:var(--text-primary)">The <strong>digital accrual</strong>, ~3% of total sales — unclear whether it reads as a system/data fee.</p>
+      </div>
+    </div>
+  </div>
+  <div class="fin" style="padding-top:14px">Both brokers rejected the full deduction list, so that ask was always going to land somewhere in the middle. The higher-value redline is the one nobody has raised: <strong>make the tiers cumulative rather than per calendar year</strong>. ShelfMade already agreed to exactly that in February.</div>
+  <div class="slide-no"></div>
+</section>
+
+<!-- 9 ── ACCOUNTABILITY -->
+<section class="slide">
+  <div class="verdict bad">The single biggest gap</div>
+  <h2 style="margin-bottom:18px">Harvest promised a great deal on 11 August. Almost none of it is in Exhibit B.</h2>
+  <div class="cols">
+    <div class="panel ok">
+      <h3 style="color:var(--good-text)">✓ What they committed to on the call</h3>
+      <ul style="margin-top:13px">
+        <li class="win xtight"><span class="mk">✓</span>We sit at the table — "an extension of their team," involved to whatever extent we want</li>
+        <li class="win xtight"><span class="mk">✓</span>Verify the four-SKU plan with the health team before we produce against it</li>
+        <li class="win xtight"><span class="mk">✓</span>Negotiate the ~$110K of setup fees into Roundel working dollars with Caitlin</li>
+        <li class="win xtight"><span class="mk">✓</span>Send Target's fee documentation and Ryan Beach's vendor-expectations email</li>
+        <li class="win xtight"><span class="mk">✓</span>Track fees and deductions weekly and monthly; dispute and pre-empt charges</li>
+        <li class="win xtight"><span class="mk">✓</span>Liz — ex-Target health — runs Partners Online access and all item setup</li>
+        <li class="win xtight"><span class="mk">✓</span>Quarterly vendor-initiated promo cycle, tested and recommended on data</li>
+        <li class="win xtight"><span class="mk">✓</span>Draft the buyer notification, and bridge any handover gaps with Caitlin and Ryan</li>
+      </ul>
+    </div>
+    <div class="panel bad" style="display:flex;flex-direction:column">
+      <h3 style="color:var(--critical)">✗ What Exhibit B actually commits to</h3>
+      <p style="font-size:16px;font-style:italic;color:var(--text-primary);margin-top:12px;line-height:1.46">"Provide <strong>shared resources</strong>... use <strong>commercially reasonable efforts</strong>... actively monitoring &amp; reporting business performance utilizing <strong>Harvest's available processes</strong>."</p>
+      <p style="font-size:14.5px;margin-top:10px">Three bullets — contribute to sales management, promote growth, manage replenishment. That is the entire scope of work.</p>
+      <div style="margin-top:auto;padding-top:13px;border-top:1px solid var(--border)">
+        <div style="font-size:12.5px;font-weight:660;color:var(--critical);letter-spacing:.05em;text-transform:uppercase;margin-bottom:10px">✗ Not mentioned anywhere in v7</div>
+        <div class="chips">
+          <span class="chip sml">Named team</span><span class="chip sml">Meeting cadence</span><span class="chip sml">Written reports</span>
+          <span class="chip sml">Deduction disputes</span><span class="chip sml">Item setup</span><span class="chip sml">Partners Online</span>
+          <span class="chip sml">Roundel negotiation</span><span class="chip sml">Any remedy if they underperform</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="fin" style="padding-top:14px"><strong>The ask writes itself: put the register of commitments from the 11 August record into the Target scope</strong> — and restore the performance-standard sentence our counsel already drafted, since ShelfMade proved the sentence is signable.</div>
+  <div class="slide-no"></div>
+</section>
+
+<!-- 10 ── EXIT COST -->
+<section class="slide">
+  <div class="verdict fix">What each contract costs to leave</div>
+  <h2 style="margin-bottom:18px">Eight months out of the one we signed. Two out of the one we haven't.</h2>
+  <div class="cols wl" style="align-items:start;gap:38px">
+    <div>
+      <svg id="exit-chart" viewBox="0 0 620 176" role="img" aria-label="Months of broker cost required to exit: ShelfMade 8 months, Harvest 2 months."></svg>
+      <div class="ax-cap">Months of broker cost to exit</div>
+      <div class="tiles t2" style="margin-top:20px">
+        <div class="tile crit" style="padding:15px 17px 16px">
+          <div class="label">Who the tail hits</div>
+          <div class="value" style="font-size:24px">Any exit</div>
+          <div class="note">ShelfMade's six months applies on termination "for any reason" — including termination for their own non-performance. Harvest's applies only when we terminate, and only to New Business.</div>
+        </div>
+        <div class="tile" style="padding:15px 17px 16px">
+          <div class="label">Term length</div>
+          <div class="value" style="font-size:24px">2 yr / open</div>
+          <div class="note">Harvest is 2 years plus a 2-year auto-renewal, but the 60-day no-cause right makes the term largely cosmetic. ShelfMade is open-ended on 60 days.</div>
+        </div>
+      </div>
+      <p style="font-size:15.5px;margin-top:18px;margin-bottom:0">The exit asymmetry is the reason the notice date matters more than anything else on the table.</p>
+    </div>
+    <div class="panel bad">
+      <h3 style="color:var(--critical)">✗ And while each contract runs</h3>
+      <ul style="margin-top:13px">
+        <li class="lose xtight"><span class="mk" style="color:var(--critical)">✗</span><strong>ShelfMade can invoice on an estimate.</strong> If our commission reporting misses the 15th, they invoice from distributor or retailer data — and recalculations are barred after 30 days.</li>
+        <li class="lose xtight"><span class="mk" style="color:var(--critical)">✗</span><strong>ShelfMade can demand prepayment</strong> after three late months, and send the account to collections after 90 days.</li>
+        <li class="lose xtight"><span class="mk" style="color:var(--critical)">✗</span><strong>Harvest may represent competitors.</strong> No restriction at all — and Exhibit D says so explicitly.</li>
+        <li class="lose xtight"><span class="mk" style="color:var(--critical)">✗</span><strong>Harvest's indemnity is narrow.</strong> They cover gross negligence, willful misconduct and law-breaking. We cover all product liability, "regardless of theory of the claim."</li>
+        <li class="lose xtight"><span class="mk" style="color:var(--critical)">✗</span><strong>Arkansas law, Arkansas courts, jury trial waived</strong>, prevailing party recovers fees. ShelfMade is Delaware law with arbitration in Orange County, California.</li>
+        <li class="lose xtight"><span class="mk" style="color:var(--critical)">✗</span><strong>Both charge 1.5% a month</strong> on late balances.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="slide-no"></div>
+</section>
+
+<!-- 11 ── WHERE HARVEST IS WORTH IT -->
+<section class="slide">
+  <div class="verdict good">The honest case for Harvest</div>
+  <h2>Harvest is already in the room where the April 2027 set gets decided</h2>
+  <div class="tiles t3" style="margin-bottom:22px">
+    <div class="tile ok">
+      <div class="label">Target Health access</div>
+      <div class="value" style="font-size:30px">15+ years</div>
+      <div class="note">Gretchen was a Target buyer; Ryan Beach was her first buyer. Logan is close to Emily Thompson. Liz came off Target's health team. They named Caitlin as the negotiator before we did.</div>
+    </div>
+    <div class="tile ok">
+      <div class="label">Disclosure posture</div>
+      <div class="value" style="font-size:30px">$110K + 20–25%</div>
+      <div class="note">They opened with the fee structure, unprompted, before a contract existed — "I don't want anybody going bankrupt over a Target deal." ShelfMade never did this.</div>
+    </div>
+    <div class="tile ok">
+      <div class="label">The play only they flagged</div>
+      <div class="value" style="font-size:30px">~$110K</div>
+      <div class="note">Repurpose the setup fees into Roundel working dollars. The buyer's P&amp;L is identical either way — but only if we ask, and only around the October award.</div>
+    </div>
+  </div>
+  <div class="callout ok">
+    <svg class="ic" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.4" fill="none" stroke="var(--good-text)" stroke-width="1.9"/><path d="M7 11.2l2.8 2.8L15.4 8.4" fill="none" stroke="var(--good-text)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <p>Harvest can put us in front of Caitlin during the October window with an ex-Target operator running item setup. That is the capability we are buying — and it is worth paying for, once it is written down.</p>
+  </div>
+  <p style="margin-bottom:0">Right now we would pay the premium whether or not the access materialises, and with no remedy if it doesn't. <strong>That is the whole negotiation.</strong></p>
+  <div class="slide-no"></div>
+</section>
+
+<!-- 12 ── RECOMMENDATION -->
+<section class="slide">
+  <div class="verdict fix">Recommendation</div>
+  <h2 style="margin-bottom:20px">Redline v7, put Target in the master, and serve notice before the award</h2>
+  <div class="cols" style="grid-template-columns:1fr 1fr 1fr;gap:18px">
+    <div class="panel bad" style="display:flex;flex-direction:column">
+      <div style="font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--critical);margin-bottom:10px">✗ Option A — reject</div>
+      <h3 style="font-size:19px">Sign the Walmart master, leave ShelfMade in place</h3>
+      <p style="font-size:14.5px;margin-top:8px">Fastest to start and the worst version of every term. Double commission on Walmart, a live breach of a signed exclusivity, and Target still run by the broker we do not trust.</p>
+      <div style="margin-top:auto;padding-top:13px;border-top:1px solid var(--border)">
+        <div style="font-size:11.5px;font-weight:660;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px">Cost</div>
+        <p style="font-size:16px;margin:0 0 9px;color:var(--text-primary)"><strong>4% + 4%</strong> on Walmart, plus contract risk</p>
+        <p class="sub" style="margin:0"><strong>Verdict:</strong> not defensible.</p>
+      </div>
+    </div>
+    <div class="panel" style="display:flex;flex-direction:column;border-left:3px solid var(--warning);background:var(--wash-warn);border-top:none;border-right:none;border-bottom:none">
+      <div style="font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--warn-text);margin-bottom:10px">~ Option B — viable, slow</div>
+      <h3 style="font-size:19px">Serve notice first, sign Harvest afterwards</h3>
+      <p style="font-size:14.5px;margin-top:8px">Clean sequencing, no overlap at all. But it leaves nobody in the room for the October soft award and nobody to run the $110K Roundel ask, which cannot start before the award lands.</p>
+      <div style="margin-top:auto;padding-top:13px;border-top:1px solid var(--border)">
+        <div style="font-size:11.5px;font-weight:660;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px">Cost</div>
+        <p style="font-size:16px;margin:0 0 9px;color:var(--text-primary)"><strong>No double pay</strong> — but we miss the October window</p>
+        <p class="sub" style="margin:0"><strong>Verdict:</strong> the fallback if the redline stalls.</p>
+      </div>
+    </div>
+    <div class="panel ok" style="display:flex;flex-direction:column">
+      <div style="font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--good-text);margin-bottom:10px">✓ Option C — recommended</div>
+      <h3 style="font-size:19px">Run both tracks in the same week</h3>
+      <p style="font-size:14.5px;margin-top:8px">Redline the four dropped items, add Target to the master, reset the effective date to signature — and serve ShelfMade notice the same week, with written confirmation that no listing had been secured.</p>
+      <div style="margin-top:auto;padding-top:13px;border-top:1px solid rgba(11,11,11,0.12)">
+        <div style="font-size:11.5px;font-weight:660;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px">Cost</div>
+        <p style="font-size:16px;margin:0 0 9px;color:var(--text-primary)"><strong>~2 months</strong> of Walmart overlap, no tail</p>
+        <p class="sub" style="margin:0"><strong>Verdict:</strong> the only route that keeps the October window.</p>
+      </div>
+    </div>
+  </div>
+  <p style="margin-top:22px;font-size:19px">One dependency sits above all of this: <strong>Partners Online access has to be confirmed in our own name before notice goes to ShelfMade.</strong> Gretchen was unambiguous that without it the whole handover stalls — and once notice is served, our leverage to get it drops to zero.</p>
+  <div class="slide-no"></div>
+</section>
+
+<!-- 13 ── DIVIDER -->
+<section class="slide title-slide" style="background:var(--wash-hg)">
+  <div class="rule"></div>
+  <h1>Harvest<br>talking points</h1>
+  <p class="lead" style="max-width:700px">Eight asks we hold firm on, twelve we trade, and ten gaps in the paperwork — on both sides — we can use.</p>
+  <div class="brandmark">TRUE SEA MOSS</div>
+</section>
+
+<!-- 14 ── RED ZONE -->
+<section class="slide">
+  <div class="sect">Harvest · talking points</div>
+  <div class="verdict bad">Red zone · we do not sign without these</div>
+  <h2 style="margin-bottom:20px">The eight non-negotiables</h2>
+  <div class="asks">
+    <div class="ask"><div class="n">1</div><div class="t"><b>Put the 11 August commitments in the scope</b>The register from our call record, as deliverables: verifying the SKU plan, the Roundel repurposing ask, Liz on Partners Online and item setup, weekly and monthly deduction tracking, the quarterly promo cycle.</div></div>
+    <div class="ask"><div class="n">2</div><div class="t"><b>Restore the performance standard</b>The material-breach sentence our counsel drafted in June. ShelfMade signed it in February, so it is demonstrably signable.</div></div>
+    <div class="ask"><div class="n">3</div><div class="t"><b>Make the tiers cumulative, not per calendar year</b>The single highest-value change on this list — roughly $1.6M over four years at plan. Frame it as matching what we already have elsewhere.</div></div>
+    <div class="ask"><div class="n">4</div><div class="t"><b>No competing sea moss brands</b>At Walmart or Target, without our written consent. Same clause ShelfMade accepted without argument.</div></div>
+    <div class="ask"><div class="n">5</div><div class="t"><b>Target goes into the master, not an addendum</b>Exhibit C already prices Target items. One agreement, one notice period, one exit — and it answers Kassie's 7 August question in our favour.</div></div>
+    <div class="ask"><div class="n">6</div><div class="t"><b>Reset the effective date to actual signature</b>19 May 2026 pre-dates the Target conversation entirely and sits inside ShelfMade's exclusivity window.</div></div>
+    <div class="ask"><div class="n">7</div><div class="t"><b>Name the two live deduction items</b>The $110,000 of Target setup fees and the digital accrual. Confirm in writing whether each comes out of Net Sales before we model Target margin.</div></div>
+    <div class="ask"><div class="n">8</div><div class="t"><b>Monthly activity report</b>Meetings held, progress against objectives, pending PO conversations. Ask 8 from June, unchanged — and we already owe them shipment reports by the 10th.</div></div>
+  </div>
+  <div class="fin">Redlines are expected here — v7 exists precisely because they engaged with the first round. Mike Harvey's own note: "I think we are close."</div>
+  <div class="slide-no"></div>
+</section>
+
+<!-- 15 ── YELLOW ZONE -->
+<section class="slide">
+  <div class="sect">Harvest · talking points</div>
+  <div class="verdict fix">Yellow zone · tradeable, but push first</div>
+  <h2 style="margin-bottom:20px">Twelve smaller asks</h2>
+  <div class="asks dense" style="gap:10px 24px">
+    <div class="ask y"><div class="n">9</div><div class="t">Tail to 90 days — or keep six months but carve out termination for their non-performance.</div></div>
+    <div class="ask y"><div class="n">10</div><div class="t">Written build-up of the 20–25% deduction load. The named components only add to 10–12%.</div></div>
+    <div class="ask y"><div class="n">11</div><div class="t">Confirm the digital accrual for health specifically — 8% or 10%. Both speakers flagged it as unverified.</div></div>
+    <div class="ask y"><div class="n">12</div><div class="t">Chase the Target fee documentation and the Ryan Beach vendor-expectations email. Promised twice on the call.</div></div>
+    <div class="ask y"><div class="n">13</div><div class="t">Commission reversal on cancellations, returns and bad debt, since we are paying on shipment.</div></div>
+    <div class="ask y"><div class="n">14</div><div class="t">Named account team in the agreement, plus a termination right if that team changes.</div></div>
+    <div class="ask y"><div class="n">15</div><div class="t">Confirm "New Business" excludes anything Target soft-awards before Harvest is engaged.</div></div>
+    <div class="ask y"><div class="n">16</div><div class="t">Costco: a written first refusal, or a note that it returns to Exhibit A when capacity allows.</div></div>
+    <div class="ask y"><div class="n">17</div><div class="t">Cap the indemnity carve-out — gross negligence and willful misconduct sit uncapped on both sides today.</div></div>
+    <div class="ask y"><div class="n">18</div><div class="t">Define "per calendar year" against a May effective date, or the first year is only seven months long.</div></div>
+    <div class="ask y"><div class="n">19</div><div class="t">Trademark and brand content licence in Exhibit D should end on termination, with a removal obligation.</div></div>
+    <div class="ask y"><div class="n">20</div><div class="t">Insurance certificates and the additional-insured endorsement in hand before the effective date.</div></div>
+  </div>
+  <div class="fin">One thing not to raise: Harvest's payment terms of 45 days after the month of shipment are better than ShelfMade's 30 days from invoice. Leave it alone.</div>
+  <div class="slide-no"></div>
+</section>
+
+<!-- 16 ── LEVERAGE -->
+<section class="slide">
+  <div class="sect">Harvest · talking points</div>
+  <div class="verdict good">Free leverage · raise as one block</div>
+  <h2 style="margin-bottom:18px">Ten gaps in the paperwork — six theirs, four ours</h2>
+  <div class="cols" style="gap:32px">
+    <div>
+      <div style="font-size:12.5px;font-weight:660;color:var(--hg);letter-spacing:.05em;text-transform:uppercase;margin-bottom:10px">Harvest v7</div>
+      <ul>
+        <li class="xtight">The venue sentence is broken mid-clause — proceedings go to Arkansas state court <em>"if such State court does not have jurisdiction."</em> The alternative is missing entirely.</li>
+        <li class="xtight">Exhibit A lists Walmart only, but Exhibit C prices Target Circle, Target endcaps, Target data and Target beauty-consultant fees.</li>
+        <li class="xtight">The non-solicit paragraph still carries both sides of the redline — it reads <em>"neither Party Client will not."</em></li>
+        <li class="xtight">Effective date of 19 May 2026 — before the Target conversation began, and inside another broker's exclusivity.</li>
+        <li class="xtight">"Per calendar year" is never defined against a mid-year effective date.</li>
+        <li class="xtight">The signature block still carries DocuSign field placeholders and an empty counterparty name. Ask for a clean copy.</li>
+      </ul>
+    </div>
+    <div>
+      <div style="font-size:12.5px;font-weight:660;color:var(--sm);letter-spacing:.05em;text-transform:uppercase;margin-bottom:10px">ShelfMade — signed, worth knowing before we serve notice</div>
+      <ul>
+        <li class="xtight">§5 requires 60 days notice for changes to <strong>"Exhibit A"</strong> — there is no Exhibit A in the executed document.</li>
+        <li class="xtight">Delaware governing law with AAA arbitration seated in Orange County, California — two jurisdictions in one contract.</li>
+        <li class="xtight">§10 non-solicit is drafted one-way by accident: both parties agree not to disturb <em>"the Agency."</em></li>
+        <li class="xtight">The eight-workstream responsibilities document is not referenced by the agreement and is not an exhibit to it — so it is not enforceable scope.</li>
+      </ul>
+      <div class="panel" style="margin-top:6px;padding:16px 18px">
+        <p style="font-size:15px;margin:0">Raising the Harvest set together does two jobs: it fixes real exposure, and it signals we read the document closely — which changes how they answer everything else.</p>
+      </div>
+    </div>
+  </div>
+  <div class="slide-no"></div>
+</section>
+
+<!-- 17 ── OPEN + NEXT -->
+<section class="slide">
+  <div class="sect">Harvest · talking points</div>
+  <div class="verdict neutral">Suggested approach for the contracting call</div>
+  <h2 style="margin-bottom:8px">Five things worth putting on the table</h2>
+  <p style="font-size:16.5px;margin-bottom:18px">Open with the yes — the 11 August call was excellent, the Target read was more specific than anything we had, and we want to move. Then work through these in roughly this order, and hear what they propose before committing to a position.</p>
+  <div class="asks" style="gap:13px 26px">
+    <div class="ask b"><div class="n">1</div><div class="t"><b>Scope</b>The warmest opening: everything Gretchen and Logan described was exactly right, so ask whether they are comfortable listing it in the Target scope as deliverables. Hard to say no to.</div></div>
+    <div class="ask b"><div class="n">2</div><div class="t"><b>Papering Target</b>Answer Kassie's question directly — we prefer the master. Note that Exhibit C already contemplates Target, so it should be a light change.</div></div>
+    <div class="ask b"><div class="n">3</div><div class="t"><b>The meter</b>Ask how they normally handle tiering for a brand running two accounts through one agreement. Let them offer cumulative rather than us demanding it.</div></div>
+    <div class="ask b"><div class="n">4</div><div class="t"><b>Accountability</b>The performance sentence, the competitor restriction, the monthly report. Frame all three as parity with terms we have already signed elsewhere.</div></div>
+    <div class="ask b"><div class="n">5</div><div class="t"><b>Dates</b>Reset the effective date to signature, and ask their read on the ShelfMade tail — Gretchen raised it first, so the door is already open.</div></div>
+  </div>
+  <div style="margin-top:auto;padding-top:18px;border-top:1px solid var(--grid)">
+    <div style="font-size:12px;font-weight:660;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px">Before the call</div>
+    <div class="chips">
+      <span class="chip"><strong>1.</strong> Verify Partners Online access is in our own name — Kristin</span>
+      <span class="chip"><strong>2.</strong> Send the ShelfMade agreement to Aleksey for a tail opinion</span>
+      <span class="chip"><strong>3.</strong> Answer Kassie's 7 Aug question — master or addendum</span>
+      <span class="chip"><strong>4.</strong> Request the submission docs, financial grid, deck and Target email chains</span>
+      <span class="chip"><strong>5.</strong> Set the notice date against the October soft-award window</span>
+    </div>
+  </div>
+  <div class="slide-no"></div>
+</section>
+
+</div></div>
+
+<div id="chrome">
+  <button id="prev" aria-label="Previous slide">←</button>
+  <span id="counter">1 / 17</span>
+  <button id="next" aria-label="Next slide">→</button>
+  <button id="theme">Dark</button>
+  <span style="opacity:.7">arrows / space · F fullscreen</span>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var i = 0, counter = document.getElementById("counter"), progress = document.getElementById("progress");
+
+  slides.forEach(function (s, n) {
+    var tag = s.querySelector(".slide-no");
+    if (tag) tag.textContent = (n + 1) + " / " + slides.length;
+  });
+
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (s, k) { s.classList.toggle("on", k === i); });
+    counter.textContent = (i + 1) + " / " + slides.length;
+    progress.style.width = ((i + 1) / slides.length * 100) + "%";
+    hideTip();
+  }
+  document.getElementById("next").onclick = function () { show(i + 1); };
+  document.getElementById("prev").onclick = function () { show(i - 1); };
+  document.addEventListener("keydown", function (e) {
+    var k = e.key;
+    if (k === "ArrowRight" || k === "ArrowDown" || k === " " || k === "PageDown") { e.preventDefault(); show(i + 1); }
+    else if (k === "ArrowLeft" || k === "ArrowUp" || k === "PageUp") { e.preventDefault(); show(i - 1); }
+    else if (k === "Home") show(0);
+    else if (k === "End") show(slides.length - 1);
+    else if (k === "f" || k === "F") {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+    }
+  });
+  document.getElementById("stage").addEventListener("click", function (e) {
+    if (e.target.closest("details, summary, a, button, svg")) return;
+    show(i + 1);
+  });
+
+  var scaler = document.getElementById("scaler");
+  function fit() {
+    var s = Math.min((window.innerWidth - 56) / 1280, (window.innerHeight - 82) / 720);
+    scaler.style.transform = "scale(" + s + ")";
+  }
+  window.addEventListener("resize", fit); fit();
+
+  var themeBtn = document.getElementById("theme");
+  function isDark() {
+    var t = document.documentElement.getAttribute("data-theme");
+    if (t === "dark") return true;
+    if (t === "light") return false;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+  function paint() { themeBtn.textContent = isDark() ? "Light" : "Dark"; }
+  themeBtn.onclick = function () {
+    document.documentElement.setAttribute("data-theme", isDark() ? "light" : "dark");
+    paint(); drawMeter(); drawExit(); drawTiming();
+  };
+  paint();
+
+  var tip = document.getElementById("tip");
+  function showTip(x, y, label, value) {
+    tip.innerHTML = '<div class="tt-l">' + label + '</div><div class="tt-v">' + value + "</div>";
+    tip.style.opacity = "1";
+    var r = tip.getBoundingClientRect();
+    var left = x + 14;
+    if (left + r.width > window.innerWidth - 8) left = x - r.width - 14;
+    tip.style.left = left + "px";
+    tip.style.top = Math.max(8, y - r.height - 12) + "px";
+  }
+  function hideTip() { tip.style.opacity = "0"; }
+  document.addEventListener("scroll", hideTip, true);
+
+  var NS = "http://www.w3.org/2000/svg";
+  function el(n, a) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); return e; }
+  function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function usd(v) { return "$" + Math.round(v).toLocaleString("en-US"); }
+  function barPathH(x0, y, w, h, r) {
+    r = Math.min(r, Math.max(w, 0.01), h / 2);
+    return "M" + x0 + "," + y + "H" + (x0 + w - r) +
+      "a" + r + "," + r + " 0 0 1 " + r + "," + r + "V" + (y + h - r) +
+      "a" + r + "," + r + " 0 0 1 " + (-r) + "," + r + "H" + x0 + "Z";
+  }
+  function barPathV(x, yTop, w, h, r) {
+    r = Math.min(r, w / 2, Math.max(h, 0.01));
+    var yBot = yTop + h;
+    return "M" + x + "," + yBot + "V" + (yTop + r) +
+      "a" + r + "," + r + " 0 0 1 " + r + "," + (-r) + "H" + (x + w - r) +
+      "a" + r + "," + r + " 0 0 1 " + r + "," + r + "V" + yBot + "Z";
+  }
+
+  /* ============ chart 1 — transition scenarios ============ */
+  function drawTiming() {
+    var svg = document.getElementById("timing-chart");
+    if (!svg) return;
+    svg.textContent = "";
+    var W = 1120, H = 400, L = 236, R = 34, T = 18, B = 56;
+    var pw = W - L - R, ph = H - T - B;
+    var MONTHS = ["Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun"];
+    var SPAN = 10;                                  /* Aug 2026 → Jun 2027 */
+    var X = function (m) { return L + Math.min(m, SPAN) / SPAN * pw; };
+
+    var grid = cssVar("--grid"), base = cssVar("--baseline"),
+        sm = cssVar("--sm"), hg = cssVar("--hg"), crit = cssVar("--critical"),
+        good = cssVar("--good-text"), warn = cssVar("--warn-text");
+
+    var rows = [
+      { key: "A", name: "Sign Harvest, do nothing", sub: "no notice served",
+        smEnd: 10, tailEnd: null, hgStart: 0.3, tone: crit,
+        verdict: "✗ 4% + 4% on Walmart, and a live breach of a signed exclusivity" },
+      { key: "B", name: "Serve notice after the award", sub: "notice ~1 Nov",
+        smEnd: 5, tailEnd: 10, hgStart: 0.3, tone: crit,
+        verdict: "✗ The tail runs straight through the April launch ramp" },
+      { key: "C", name: "Serve notice now", sub: "recommended · before the award",
+        smEnd: 2.2, tailEnd: null, hgStart: 0.3, tone: good,
+        verdict: "✓ Clean by mid-October, ~2 months of Walmart overlap, tail argument intact" }
+    ];
+
+    var band = ph / rows.length, bar = 20, gap = 6;
+
+    MONTHS.forEach(function (m, k) {
+      svg.appendChild(el("line", { x1: X(k), x2: X(k), y1: T, y2: T + ph, stroke: grid, "stroke-width": 1 }));
+      var lab = el("text", { x: X(k), y: T + ph + 21, "text-anchor": "middle", class: "ax-text" });
+      lab.textContent = m + (k >= 5 ? " 27" : "");
+      svg.appendChild(lab);
+    });
+    svg.appendChild(el("line", { x1: L, x2: L + pw, y1: T + ph, y2: T + ph, stroke: base, "stroke-width": 1 }));
+
+    rows.forEach(function (r, k) {
+      var top = T + k * band + 14;
+      var yS = top, yH = top + bar + gap;
+      var smStop = r.tailEnd !== null ? r.tailEnd : r.smEnd;
+
+      var nm = el("text", { x: L - 16, y: yS + bar - 1, "text-anchor": "end", class: "dl" });
+      nm.textContent = r.key + " · " + r.name;
+      svg.appendChild(nm);
+      var sb = el("text", { x: L - 16, y: yH + bar - 1, "text-anchor": "end", class: "dl-sec" });
+      sb.textContent = r.sub;
+      svg.appendChild(sb);
+
+      if (r.hgStart < smStop) {
+        svg.appendChild(el("rect", {
+          x: X(r.hgStart), y: yS - 5, width: X(smStop) - X(r.hgStart), height: bar * 2 + gap + 10,
+          fill: crit, opacity: .13, rx: 4
+        }));
+      }
+
+      var svcBar = el("path", { d: barPathH(X(0), yS, X(r.smEnd) - X(0), bar, 4), fill: sm });
+      svcBar.style.cursor = "pointer";
+      svcBar.addEventListener("mousemove", function (e) {
+        showTip(e.clientX, e.clientY, "ShelfMade — in service", "Full commission on Target, Walmart and Costco");
+      });
+      svcBar.addEventListener("mouseleave", hideTip);
+      svg.appendChild(svcBar);
+
+      if (r.tailEnd !== null) {
+        var tailBar = el("path", { d: barPathH(X(r.smEnd), yS, X(r.tailEnd) - X(r.smEnd), bar, 4), fill: sm, opacity: .32 });
+        tailBar.style.cursor = "pointer";
+        tailBar.addEventListener("mousemove", function (e) {
+          showTip(e.clientX, e.clientY, "ShelfMade — 6-month tail", "Commission on listings it secured before termination");
+        });
+        tailBar.addEventListener("mouseleave", hideTip);
+        svg.appendChild(tailBar);
+        var tl = el("text", { x: X(r.smEnd) + 8, y: yS + bar - 6, class: "dl-sec" });
+        tl.textContent = "tail";
+        svg.appendChild(tl);
+      }
+
+      svg.appendChild(el("path", { d: barPathH(X(r.hgStart), yH, X(SPAN) - X(r.hgStart), bar, 4), fill: hg }));
+
+      var v = el("text", { x: L + 6, y: yH + bar + 21, class: "dl", fill: r.tone });
+      v.textContent = r.verdict;
+      svg.appendChild(v);
+    });
+
+    var awardX = X(2.5);
+    svg.appendChild(el("line", { x1: awardX, x2: awardX, y1: T - 6, y2: T + ph, stroke: warn, "stroke-width": 1.6, "stroke-dasharray": "4 3" }));
+    var aw = el("text", { x: awardX + 7, y: T + 4, class: "dl", fill: warn });
+    aw.textContent = "Soft awards expected";
+    svg.appendChild(aw);
+
+    var lg = el("g", {});
+    [{ c: sm, t: "ShelfMade", o: 1 }, { c: sm, t: "ShelfMade tail", o: .32 }, { c: hg, t: "Harvest Group", o: 1 }].forEach(function (s, k) {
+      lg.appendChild(el("rect", { x: L + k * 140, y: H - 13, width: 10, height: 10, rx: 3, fill: s.c, opacity: s.o }));
+      var t = el("text", { x: L + k * 140 + 16, y: H - 4, class: "dl-sec" });
+      t.textContent = s.t;
+      lg.appendChild(t);
+    });
+    svg.appendChild(lg);
+  }
+
+  /* ============ chart 2 — the meter ============ */
+  var WM = 15e6, TG = 22e6, COMBINED = WM + TG;
+  function ladder(from, to) {                       /* 4% to 10M, 3% to 20M, 2% above */
+    var bands = [[0, 10e6, 0.04], [10e6, 20e6, 0.03], [20e6, Infinity, 0.02]], out = 0;
+    bands.forEach(function (b) {
+      var lo = Math.max(from, b[0]), hi = Math.min(to, b[1]);
+      if (hi > lo) out += (hi - lo) * b[2];
+    });
+    return out;
+  }
+  function harvestYear() { return ladder(0, WM) + ladder(0, TG); }         /* resets each Jan, per retailer */
+  function shelfmadeYear(n) { return ladder((n - 1) * COMBINED, n * COMBINED); }  /* one running counter */
+
+  function drawMeter() {
+    var svg = document.getElementById("meter-chart"); if (!svg) return;
+    svg.textContent = "";
+    var W = 1120, H = 250, L = 74, R = 30, T = 14, B = 40;
+    var pw = W - L - R, ph = H - T - B, yMax = 1.4e6;
+    var Y = function (v) { return T + ph - (v / yMax) * ph; };
+    var grid = cssVar("--grid"), base = cssVar("--baseline"), sm = cssVar("--sm"), hg = cssVar("--hg");
+
+    [0, 350e3, 700e3, 1.05e6, 1.4e6].forEach(function (t) {
+      svg.appendChild(el("line", { x1: L, x2: L + pw, y1: Y(t), y2: Y(t), stroke: grid, "stroke-width": 1 }));
+      var l = el("text", { x: L - 12, y: Y(t) + 4.5, "text-anchor": "end", class: "ax-text" });
+      l.textContent = t === 0 ? "$0" : "$" + (t / 1e3) + "K";
+      svg.appendChild(l);
+    });
+    svg.appendChild(el("line", { x1: L, x2: L + pw, y1: T + ph, y2: T + ph, stroke: base, "stroke-width": 1 }));
+
+    var groups = 4, gw = pw / groups, bw = 46, pad = 9;
+    for (var n = 1; n <= groups; n++) {
+      var cx = L + (n - 0.5) * gw;
+      var series = [
+        { v: shelfmadeYear(n), c: sm, label: "ShelfMade — cumulative ladder" },
+        { v: harvestYear(), c: hg, label: "Harvest — resets every January" }
+      ];
+      series.forEach(function (s, k) {
+        var x = cx - bw - pad / 2 + k * (bw + pad);
+        var h = (T + ph) - Y(s.v);
+        var b = el("path", { d: barPathV(x, Y(s.v), bw, h, 4), fill: s.c });
+        b.style.cursor = "pointer";
+        (function (s, n) {
+          b.addEventListener("mousemove", function (e) {
+            showTip(e.clientX, e.clientY, s.label + " · year " + n,
+              usd(s.v) + "  ·  " + (s.v / COMBINED * 100).toFixed(2) + "% effective");
+          });
+        })(s, n);
+        b.addEventListener("mouseleave", hideTip);
+        svg.appendChild(b);
+        var vl = el("text", { x: x + bw / 2, y: Y(s.v) - 7, "text-anchor": "middle", class: "dl" });
+        vl.textContent = "$" + Math.round(s.v / 1e3) + "K";
+        svg.appendChild(vl);
+      });
+      var gl = el("text", { x: cx, y: T + ph + 23, "text-anchor": "middle", class: "ax-text" });
+      gl.textContent = "Year " + n;
+      svg.appendChild(gl);
+    }
+
+    var totS = 0, totH = 0;
+    for (var m = 1; m <= 4; m++) { totS += shelfmadeYear(m); totH += harvestYear(); }
+    var lg = el("g", {});
+    [{ c: sm, t: "ShelfMade structure — cumulative, never resets" }, { c: hg, t: "Harvest structure — per calendar year, per retailer" }].forEach(function (s, k) {
+      lg.appendChild(el("rect", { x: L + k * 330, y: H - 12, width: 10, height: 10, rx: 3, fill: s.c }));
+      var t = el("text", { x: L + k * 330 + 16, y: H - 3, class: "dl-sec" });
+      t.textContent = s.t; lg.appendChild(t);
+    });
+    var d = el("text", { x: L + pw, y: H - 3, "text-anchor": "end", class: "dl" });
+    d.textContent = "Four-year difference: " + usd(totH - totS);
+    lg.appendChild(d);
+    svg.appendChild(lg);
+
+    var html = "<thead><tr><th>Year</th><th>ShelfMade structure</th><th>Harvest structure</th><th>Difference</th></tr></thead><tbody>";
+    var cS = 0, cH = 0;
+    for (var y = 1; y <= 4; y++) {
+      var a = shelfmadeYear(y), b2 = harvestYear();
+      cS += a; cH += b2;
+      html += "<tr><td>Year " + y + "</td><td class='num-cell'>" + usd(a) + " <span style='color:var(--muted)'>(" + (a / COMBINED * 100).toFixed(2) + "%)</span></td>" +
+        "<td class='num-cell'>" + usd(b2) + " <span style='color:var(--muted)'>(" + (b2 / COMBINED * 100).toFixed(2) + "%)</span></td>" +
+        "<td class='num-cell'>" + usd(b2 - a) + "</td></tr>";
+    }
+    html += "<tr><td><strong>Four-year total</strong></td><td class='num-cell'><strong>" + usd(cS) + "</strong></td><td class='num-cell'><strong>" + usd(cH) +
+      "</strong></td><td class='num-cell'><strong>" + usd(cH - cS) + "</strong></td></tr>";
+    document.getElementById("meter-table").innerHTML = html + "</tbody>";
+  }
+
+  /* ============ chart 3 — cost of exit ============ */
+  function drawExit() {
+    var svg = document.getElementById("exit-chart"); if (!svg) return;
+    svg.textContent = "";
+    var W = 620, H = 176, L = 100, R = 100, T = 14, B = 32;
+    var pw = W - L - R, ph = H - T - B, max = 8;
+    var rows = [
+      { name: "ShelfMade", months: 8, color: cssVar("--sm"), note: "60-day notice + 6-month tail" },
+      { name: "Harvest", months: 2, color: cssVar("--hg"), note: "60-day notice; tail on New Business only" }
+    ];
+    var band = ph / rows.length, thick = 24, grid = cssVar("--grid"), base = cssVar("--baseline");
+
+    [0, 2, 4, 6, 8].forEach(function (t) {
+      var x = L + t / max * pw;
+      svg.appendChild(el("line", { x1: x, x2: x, y1: T, y2: T + ph, stroke: grid, "stroke-width": 1 }));
+      var l = el("text", { x: x, y: T + ph + 21, "text-anchor": "middle", class: "ax-text" });
+      l.textContent = t; svg.appendChild(l);
+    });
+    svg.appendChild(el("line", { x1: L, x2: L, y1: T, y2: T + ph, stroke: base, "stroke-width": 1 }));
+
+    rows.forEach(function (r, k) {
+      var y = T + k * band + (band - thick) / 2 - 6, w = r.months / max * pw;
+      var nm = el("text", { x: L - 14, y: y + thick / 2 + 5, "text-anchor": "end", class: "dl" });
+      nm.textContent = r.name; svg.appendChild(nm);
+      var bar = el("path", { d: barPathH(L, y, w, thick, 4), fill: r.color });
+      bar.style.cursor = "pointer";
+      bar.addEventListener("mousemove", function (e) { showTip(e.clientX, e.clientY, r.name + " — exit cost", r.months + " months  ·  " + r.note); });
+      bar.addEventListener("mouseleave", hideTip);
+      svg.appendChild(bar);
+      var v = el("text", { x: L + w + 12, y: y + thick / 2 + 5, class: "dl" });
+      v.textContent = r.months + " months"; svg.appendChild(v);
+      var nt = el("text", { x: L + 12, y: y + thick + 20, class: "dl-sec" });
+      nt.textContent = r.note; svg.appendChild(nt);
+    });
+  }
+
+  drawMeter(); drawExit(); drawTiming(); show(0);
+})();
+</script>
+</body>
+</html>
